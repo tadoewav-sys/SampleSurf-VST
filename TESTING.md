@@ -11,9 +11,15 @@ Run `ctest --preset dev` after a full build. For a dependency-free check, run `c
 
 - GCC 14.2 built the Debug VST3 and standalone. Both CTest suites passed, including with no X11 display.
 - pluginval 1.0.4 strictness level 5 passed two runs at 44.1, 48, 88.2, 96 and 192 kHz with 64, 128, 256, 512 and 1024 frame blocks. The check covered cold and warm loads, editor reopening during processing, audio blocks, buses and state.
-- The standalone opened a stereo fixture in Xvfb, rendered its waveform, accepted a range and wrote a WAV through **Prepare drag**. The Xvfb drop into a file manager did not complete. Host acceptance and audible output on a physical device remain unverified.
+- The standalone opened a stereo fixture in Xvfb, rendered its waveform, accepted a range and wrote byte-identical 24-bit stereo WAVs through **Export WAV** and **Prepare drag**. The Xvfb drop into a file manager did not complete. Host acceptance and audible output on a physical device remain unverified.
 
 Use the Windows validation script or invoke pluginval directly to repeat host-neutral validation on Windows.
+
+## Continuous integration
+
+The first GitHub Actions run built both Debug formats and passed both CTest suites on Ubuntu 24.04 and Windows Server 2022 x64 with Visual Studio 2022. This verifies the Windows build and automated tests. DAW compatibility remains pending. [Build and test run](https://github.com/tadoewav-sys/SampleSurf-VST/actions/runs/48786824674)
+
+The portable audio suite also passed ten consecutive runs with AddressSanitizer and UndefinedBehaviorSanitizer on Debian 13.
 
 ## Manual checks pending
 

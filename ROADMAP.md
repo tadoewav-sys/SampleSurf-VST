@@ -2,7 +2,7 @@
 
 | Milestone | Status and acceptance |
 | --- | --- |
-| 1 · Foundation | CMake, pinned JUCE, VST3, standalone and automated tests implemented. Linux validation is in [TESTING.md](TESTING.md). Windows x64 load and unload remain open. |
+| 1 · Foundation | CMake, pinned JUCE, VST3, standalone and automated tests implemented. Linux and Windows x64 build checks passed. [TESTING.md](TESTING.md) records Linux pluginval results and the remaining Windows DAW load and unload checks. |
 | 2 · Browser | Integrate a pinned CEF helper, sandboxed subprocess startup, embedded rendering and browser navigation. Verify failure recovery and independent plugin instances in FL Studio. |
 | 3 · Browser audio | Verify `CefAudioHandler` on the local stereo fixture, validate bounded authenticated IPC, handle clock drift and sample-rate changes, and confirm isolation from unrelated applications. |
 | 4 · Sampling MVP | Connect browser PCM to the disk recorder and live waveform. The local-file workflow implements waveform range selection, preview and WAV export. Verify recording with transport stopped and native drop into FL Studio Playlist, Channel Rack and Sampler. |
