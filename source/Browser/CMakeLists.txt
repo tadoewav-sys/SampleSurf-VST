@@ -1,0 +1,40 @@
+if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+    message(FATAL_ERROR "The SampleSurf browser helper requires Windows x64 and MSVC")
+endif()
+
+include("${PROJECT_SOURCE_DIR}/cmake/FetchCef.cmake")
+samplesurf_fetch_cef(minimal "Release/libcef.dll" CEF_ROOT)
+samplesurf_fetch_cef(sandbox "Release/bootstrap.exe" sandbox_root)
+
+# CEF 138+ supplies a sandboxed bootstrap executable which loads the app DLL.
+set(USE_SANDBOX ON)
+set(USE_ATL OFF)
+set(CEF_RUNTIME_LIBRARY_FLAG "")
+list(PREPEND CMAKE_MODULE_PATH "${CEF_ROOT}/cmake")
+find_package(CEF REQUIRED MODULE)
+add_subdirectory("${CEF_LIBCEF_DLL_WRAPPER_PATH}" libcef_dll_wrapper)
+
+ADD_LOGICAL_TARGET(SampleSurfCef "${CEF_LIB_RELEASE}" "${CEF_LIB_RELEASE}")
+add_library(SampleSurfBrowser SHARED BrowserMain.cpp)
+SET_LIBRARY_TARGET_PROPERTIES(SampleSurfBrowser)
+target_link_libraries(SampleSurfBrowser PRIVATE SampleSurfCef libcef_dll_wrapper ${CEF_STANDARD_LIBS} ole32.lib)
+set_target_properties(SampleSurfBrowser PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/browser/$<CONFIG>"
+    VS_DEBUGGER_COMMAND "$<TARGET_FILE_DIR:SampleSurfBrowser>/SampleSurfBrowser.exe"
+)
+
+set(CEF_TARGET_OUT_DIR "$<TARGET_FILE_DIR:SampleSurfBrowser>")
+COPY_FILES(SampleSurfBrowser "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR_RELEASE}" "${CEF_TARGET_OUT_DIR}")
+COPY_FILES(SampleSurfBrowser "${CEF_RESOURCE_FILES}" "${CEF_RESOURCE_DIR}" "${CEF_TARGET_OUT_DIR}")
+COPY_SINGLE_FILE(SampleSurfBrowser "${sandbox_root}/Release/bootstrap.exe"
+    "${CEF_TARGET_OUT_DIR}/SampleSurfBrowser.exe")
+COPY_SINGLE_FILE(SampleSurfBrowser "${CEF_ROOT}/LICENSE.txt" "${CEF_TARGET_OUT_DIR}/CEF-LICENSE.txt")
+SET_LPAC_ACLS(SampleSurfBrowser)
+
+if(BUILD_TESTING)
+    add_test(NAME SampleSurf.Browser
+        COMMAND "${CMAKE_COMMAND}"
+            "-DHELPER=$<TARGET_FILE_DIR:SampleSurfBrowser>/SampleSurfBrowser.exe"
+            -P "${PROJECT_SOURCE_DIR}/cmake/TestBrowser.cmake")
+    set_tests_properties(SampleSurf.Browser PROPERTIES TIMEOUT 75)
+endif()

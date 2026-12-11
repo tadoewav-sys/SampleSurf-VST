@@ -11,6 +11,7 @@ endif()
 include(CTest)
 include(FetchContent)
 option(SAMPLESURF_BUILD_PLUGIN "Build the JUCE VST3 and standalone application" ON)
+option(SAMPLESURF_BUILD_BROWSER "Build the sandboxed CEF development helper" OFF)
 
 add_library(SampleSurfCore STATIC
     source/Audio/PreviewEngine.cpp
@@ -59,6 +60,10 @@ if(SAMPLESURF_BUILD_PLUGIN)
         PRIVATE SampleSurfCore Threads::Threads juce::juce_audio_utils
         PUBLIC juce::juce_recommended_config_flags
     )
+endif()
+
+if(SAMPLESURF_BUILD_BROWSER)
+    add_subdirectory(source/Browser)
 endif()
 
 if(BUILD_TESTING)
