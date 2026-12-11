@@ -1,0 +1,25 @@
+name: Windows browser helper
+
+on:
+  push:
+    branches: [browser-dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-browser:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Inspect official CEF release metadata
+        run: |
+          $index = Invoke-RestMethod 'https://cef-builds.spotifycdn.com/index.json'
+          $versions = $index.windows64.versions
+          $versions | Where-Object { $_.cef_version -like '158.0.6+*' } | ConvertTo-Json -Depth 6
+          $versions | Where-Object { $_.files.type -contains 'sandbox' } | Select-Object -First 3 | ConvertTo-Json -Depth 6
+      - run: cmake -S . -B build/browser-ci -G "Visual Studio 17 2022" -A x64 -DSAMPLESURF_BUILD_PLUGIN=OFF -DSAMPLESURF_BUILD_BROWSER=ON
+      - run: cmake --build build/browser-ci --config Release --target SampleSurfBrowser --parallel 2
+      - run: ctest --test-dir build/browser-ci -C Release -R "^SampleSurf\.Browser$" --output-on-failure
