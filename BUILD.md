@@ -13,6 +13,10 @@ Install Visual Studio 2022 Build Tools with **Desktop development with C++** and
 
 Use `release` or `relwithdebinfo` in place of `dev` for the corresponding configuration. Run `./scripts/validate.ps1 -PluginVal C:/tools/pluginval.exe -Preset dev` with a local pluginval installation.
 
+### Correcting a 32-bit CMake configuration
+
+The Ninja presets request x64 when opened in Visual Studio. At the command line, Ninja uses the compiler from the active PowerShell environment. If CMake reports a 32-bit target, open an x64 Developer PowerShell and reconfigure with `cmake --preset dev --fresh` or `cmake --preset browser-dev --fresh`. The `--fresh` flag clears the preset's cached compiler selection.
+
 ## Linux x64 development
 
 On Debian or Ubuntu, install `g++ git cmake ninja-build pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev`. Use a CMake version that meets the minimum above. Run:

@@ -5,7 +5,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-    message(FATAL_ERROR "SampleSurf targets 64-bit Windows")
+    message(FATAL_ERROR
+        "SampleSurf requires a 64-bit Windows target. Select x64 in Visual Studio, "
+        "or open an x64 Developer PowerShell and rerun your configure preset with --fresh."
+    )
 endif()
 
 include(CTest)
