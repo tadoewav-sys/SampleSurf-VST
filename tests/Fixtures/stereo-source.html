@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>SampleSurf stereo capture fixture</title>
+<h1>SampleSurf stereo capture fixture</h1>
+<button id="play" type="button">Play 2-second stereo test</button>
+<output id="status" aria-live="polite"></output>
+<script>
+  const play = document.getElementById("play");
+  const status = document.getElementById("status");
+  let context;
+  play.addEventListener("click", async () => {
+    play.disabled = true;
+    try {
+      context ||= new AudioContext({ sampleRate: 48000 });
+      await context.resume();
+      const sampleRate = context.sampleRate;
+      const frames = sampleRate * 2;
+      const stereo = context.createBuffer(2, frames, sampleRate);
+      for (const [channel, frequency, gain] of [[0, 440, 0.25], [1, 997, 0.5]]) {
+        const samples = stereo.getChannelData(channel);
+        for (let i = 0; i < frames; ++i)
+          samples[i] = gain * Math.sin(2 * Math.PI * frequency * i / sampleRate);
+      }
+      const source = context.createBufferSource();
+      source.buffer = stereo;
+      source.connect(context.destination);
+      source.onended = () => {
+        source.disconnect();
+        status.textContent = "Done";
+        play.disabled = false;
+      };
+      status.textContent = `Playing at ${sampleRate} Hz`;
+      source.start();
+    } catch (error) {
+      status.textContent = error.message;
+      play.disabled = false;
+    }
+  });
+</script>
+</html>

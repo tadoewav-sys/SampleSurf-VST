@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0 development
+
+- Added the JUCE VST3 and standalone build configurations.
+- Added disk-backed sample import, cached waveform selection, stereo preview and source-rate WAV export.
+- Added persistent native file-drag preparation and versioned project state.
+- Added a bounded PCM queue and transport-independent float WAV recording writer.
+- Added generated audio tests and a deterministic browser capture fixture.
