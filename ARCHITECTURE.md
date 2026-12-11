@@ -9,6 +9,10 @@
 - `source/Recording` accepts stereo PCM at a fixed rate for each take. The caller serializes control and PCM on one capture thread. A separate worker drains the bounded queue into a temporary 32-bit float WAV. The final file becomes visible after verification. Recording, pause, finalize and cancellation are independent of the host transport. Queue overflow fails the take explicitly.
 - `source/Export` writes source-rate 24-bit PCM WAV from a frame selection and checks the completed header before moving the temporary file into place. Drag preparation uses a unique persistent path.
 
+## Browser helper
+
+The optional Windows x64 CEF target uses CEF's bundled bootstrap executable to load a client DLL in a separate process with sandbox information. It hosts a Chromium view and navigation toolbar, uses an in-memory browsing profile and allocates a unique temporary CEF root per session. The helper can run by itself for browser and lifecycle testing.
+
 ## Browser integration design
 
 Run CEF in a separate Windows helper, starting on first browser use. Prefer native child-window embedding for the initial FL Studio compatibility spike. Test ownership, input focus, DPI reparenting and resize in FL Studio before committing to it. Evaluate off-screen rendering if the host tests require it.

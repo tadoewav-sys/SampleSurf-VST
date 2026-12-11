@@ -26,3 +26,16 @@ ctest --preset dev
 Both platforms download a JUCE source archive pinned by commit and SHA-256 in CMakeLists.txt. For an offline configuration, pass `-DFETCHCONTENT_SOURCE_DIR_JUCE=/path/to/pinned/JUCE` and verify the checkout matches that commit.
 
 The build produces `SampleSurf.vst3` in the `VST3` artifact directory and the standalone executable in `Standalone`. Keep the full directory structure when moving the VST3 bundle. Use the `core` preset for the JUCE-free C++ audio tests.
+
+## Windows browser helper
+
+The **Debug with CEF browser helper** preset adds a separate development executable. It downloads the pinned Windows x64 CEF SDK from the official CEF CDN. Use the same x64 Visual Studio Developer PowerShell as the standard build.
+
+```powershell
+cmake --preset browser-dev
+cmake --build --preset browser-dev --target SampleSurfBrowser
+ctest --preset browser-dev -R SampleSurf.Browser
+& ".\build\browser-dev\browser\Debug\SampleSurfBrowser.exe"
+```
+
+Keep the helper DLL, CEF runtime and resources beside the executable. The normal `dev` preset builds the VST3 and standalone audio editor without downloading CEF.

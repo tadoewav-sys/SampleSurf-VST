@@ -2,7 +2,14 @@ name: Windows browser helper
 
 on:
   push:
-    branches: [browser-dev]
+    branches: [main, browser-dev]
+    paths:
+      - '.github/workflows/browser.yml'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'cmake/FetchCef.cmake'
+      - 'cmake/TestBrowser.cmake'
+      - 'source/Browser/**'
   workflow_dispatch:
 
 permissions:
@@ -14,6 +21,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: cmake -S . -B build/browser-ci -G "Visual Studio 17 2022" -A x64 -DSAMPLESURF_BUILD_PLUGIN=OFF -DSAMPLESURF_BUILD_BROWSER=ON
-      - run: cmake --build build/browser-ci --config Debug --target SampleSurfBrowser --parallel 2
-      - run: ctest --test-dir build/browser-ci -C Debug -R "^SampleSurf\.Browser$" --output-on-failure
+      - name: Build and test with the browser-dev preset
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio C++ tools are required.' }
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cmake --preset browser-dev -DSAMPLESURF_BUILD_PLUGIN=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset browser-dev --target SampleSurfBrowser --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --preset browser-dev -R '^SampleSurf\.Browser$'
+          exit $LASTEXITCODE

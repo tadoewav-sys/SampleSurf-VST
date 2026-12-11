@@ -7,10 +7,6 @@ samplesurf_fetch_cef("cef_binary_${SAMPLESURF_CEF_VERSION}_windows64_minimal"
     "2abb78fcd3b07ea0fb2014e3867a0902f19f1731" CEF_ROOT)
 
 if(NOT EXISTS "${CEF_ROOT}/Release/bootstrap.exe")
-    samplesurf_fetch_cef("cef_binary_${SAMPLESURF_CEF_VERSION}_windows64"
-        "d26c98395260cec5748237018f141dbf79502b5c" CEF_ROOT)
-endif()
-if(NOT EXISTS "${CEF_ROOT}/Release/bootstrap.exe")
     message(FATAL_ERROR "The pinned CEF distribution is missing its sandbox bootstrap")
 endif()
 

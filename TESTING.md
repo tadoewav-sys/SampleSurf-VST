@@ -21,9 +21,13 @@ The first GitHub Actions run built both Debug formats and passed both CTest suit
 
 The portable audio suite also passed ten consecutive runs with AddressSanitizer and UndefinedBehaviorSanitizer on Debian 13.
 
+## Browser helper
+
+The Windows x64 browser test launches the CEF sandbox bootstrap, loads two offline pages, reads back the rendered text and shuts down cleanly. Run it with `ctest --preset browser-dev -R SampleSurf.Browser` after building the helper. [First passing Windows run](https://github.com/tadoewav-sys/SampleSurf-VST/actions/runs/48887794744)
+
 ## Manual checks pending
 
 - Repeat plugin scan, instantiate, close, reopen and unload on Windows x64 in FL Studio. Test playback on a real output device.
 - Try a prepared WAV in FL Studio Playlist, Channel Rack and Sampler. Reopen the DAW project and verify the imported file still resolves. Repeat with Windows display scaling at 100% and 150%.
-- Once the CEF helper is wired, serve `tests/Fixtures/stereo-source.html` from loopback. Capture its distinct left and right signals, compare recorded duration and levels, and test helper termination and multiple instances.
+- Once browser audio capture is wired, serve `tests/Fixtures/stereo-source.html` from loopback. Capture its distinct left and right signals, compare recorded duration and levels, and test helper termination and multiple instances.
 - Run a supported VST3 SDK validator, long-recording stress checks, disk-full tests, host clock drift tests, and a Windows installer upgrade on a clean machine before release.
