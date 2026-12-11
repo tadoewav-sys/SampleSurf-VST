@@ -3,8 +3,16 @@ if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/FetchCef.cmake")
-samplesurf_fetch_cef(minimal "Release/libcef.dll" CEF_ROOT)
-samplesurf_fetch_cef(sandbox "Release/bootstrap.exe" sandbox_root)
+samplesurf_fetch_cef("cef_binary_${SAMPLESURF_CEF_VERSION}_windows64_minimal"
+    "2abb78fcd3b07ea0fb2014e3867a0902f19f1731" CEF_ROOT)
+
+if(NOT EXISTS "${CEF_ROOT}/Release/bootstrap.exe")
+    samplesurf_fetch_cef("cef_binary_${SAMPLESURF_CEF_VERSION}_windows64"
+        "d26c98395260cec5748237018f141dbf79502b5c" CEF_ROOT)
+endif()
+if(NOT EXISTS "${CEF_ROOT}/Release/bootstrap.exe")
+    message(FATAL_ERROR "The pinned CEF distribution is missing its sandbox bootstrap")
+endif()
 
 # CEF 138+ supplies a sandboxed bootstrap executable which loads the app DLL.
 set(USE_SANDBOX ON)
@@ -26,7 +34,7 @@ set_target_properties(SampleSurfBrowser PROPERTIES
 set(CEF_TARGET_OUT_DIR "$<TARGET_FILE_DIR:SampleSurfBrowser>")
 COPY_FILES(SampleSurfBrowser "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR_RELEASE}" "${CEF_TARGET_OUT_DIR}")
 COPY_FILES(SampleSurfBrowser "${CEF_RESOURCE_FILES}" "${CEF_RESOURCE_DIR}" "${CEF_TARGET_OUT_DIR}")
-COPY_SINGLE_FILE(SampleSurfBrowser "${sandbox_root}/Release/bootstrap.exe"
+COPY_SINGLE_FILE(SampleSurfBrowser "${CEF_ROOT}/Release/bootstrap.exe"
     "${CEF_TARGET_OUT_DIR}/SampleSurfBrowser.exe")
 COPY_SINGLE_FILE(SampleSurfBrowser "${CEF_ROOT}/LICENSE.txt" "${CEF_TARGET_OUT_DIR}/CEF-LICENSE.txt")
 SET_LPAC_ACLS(SampleSurfBrowser)
