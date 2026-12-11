@@ -5,6 +5,7 @@
 #include "include/cef_client.h"
 #include "include/cef_parser.h"
 #include "include/cef_sandbox_win.h"
+#include "include/cef_string_visitor.h"
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_browser_view.h"
 #include "include/views/cef_window.h"
@@ -20,6 +21,23 @@ constexpr auto secondPage = "data:text/plain,SampleSurf-second";
 constexpr auto navigationFailed = 4;
 constexpr auto rendererExited = 5;
 constexpr auto smokeIncomplete = 6;
+
+class SmokePageVisitor final : public CefStringVisitor
+{
+public:
+    SmokePageVisitor(CefRefPtr<CefBrowser> browser, int& result) : target(browser), exitCode(result) {}
+
+private:
+    void Visit(const CefString& content) override
+    {
+        exitCode = content.ToString().find("SampleSurf-second") != std::string::npos ? 0 : navigationFailed;
+        target->GetHost()->CloseBrowser(true);
+    }
+
+    CefRefPtr<CefBrowser> target;
+    int& exitCode;
+    IMPLEMENT_REFCOUNTING(SmokePageVisitor);
+};
 
 class BrowserClient final : public CefClient,
                             public CefLifeSpanHandler,
@@ -53,7 +71,7 @@ public:
     }
 
     bool OnBeforePopup(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame>, int, const CefString&,
-                       const CefString&, WindowOpenDisposition, bool, const CefPopupFeatures&,
+                       const CefString&, CefLifeSpanHandler::WindowOpenDisposition, bool, const CefPopupFeatures&,
                        CefWindowInfo&, CefRefPtr<CefClient>&, CefBrowserSettings&,
                        CefRefPtr<CefDictionaryValue>&, bool*) override
     {
@@ -98,8 +116,7 @@ public:
         }
         else if (visitedFirst && url == secondPage)
         {
-            exitCode = 0;
-            browser->GetHost()->CloseBrowser(true);
+            frame->GetText(new SmokePageVisitor(browser, exitCode));
         }
     }
 
