@@ -2,6 +2,7 @@
 #include <objbase.h>
 
 #include "EmbeddedWindow.h"
+#include "ShutdownWatchdog.h"
 
 #include "include/cef_app.h"
 #include "include/cef_client.h"
@@ -328,6 +329,9 @@ int RunWinMain(HINSTANCE instance, LPWSTR, int, void* sandbox, cef_version_info_
     if (!readEmbeddedSession(*commandLine, embedding))
         return 7;
     commandLine = nullptr;
+    samplesurf::ShutdownWatchdog watchdog;
+    if (embedding.parent != nullptr && !watchdog.start(embedding.owner, embedding.stop))
+        return 7;
 
     const auto session = createSessionDirectory();
     if (session.empty())

@@ -31,10 +31,19 @@ BrowserPane::~BrowserPane()
 
 void BrowserPane::resized()
 {
-    surface.setBounds(getLocalBounds());
-    auto message = getLocalBounds().withSizeKeepingCentre(getWidth(), 76);
-    status.setBounds(message.removeFromTop(34));
-    retry.setBounds(message.withSizeKeepingCentre(148, 32));
+    auto area = getLocalBounds();
+    if (surface.isVisible())
+    {
+        if (status.isVisible())
+            status.setBounds(area.removeFromTop(26));
+        surface.setBounds(area);
+    }
+    else
+    {
+        auto message = area.withSizeKeepingCentre(getWidth(), 76);
+        status.setBounds(message.removeFromTop(34));
+        retry.setBounds(message.withSizeKeepingCentre(148, 32));
+    }
 }
 
 void BrowserPane::visibilityChanged()
@@ -72,7 +81,8 @@ void BrowserPane::launch()
     }
 
     surface.setVisible(true);
-    const auto helperPath = std::filesystem::path(helper.getFullPathName().toWideCharPointer().getAddress());
+    resized();
+    const auto helperPath = std::filesystem::path(helper.getFullPathName().toWideCharPointer());
     if (!browser.start(helperPath, static_cast<HWND>(surface.getHWND())))
     {
         showFailure("SampleSurf could not start the browser helper.");
@@ -93,13 +103,18 @@ void BrowserPane::timerCallback()
 
     if (!browser.isRunning())
     {
-        showFailure("The browser stopped. You can restart it here.");
+        showFailure("The browser stopped (exit code " + juce::String(static_cast<juce::int64>(browser.exitCode()))
+                    + "). You can restart it here.");
         return;
     }
 
     if (browser.isReady())
     {
-        status.setVisible(false);
+        if (status.isVisible())
+        {
+            status.setVisible(false);
+            resized();
+        }
         return;
     }
 
@@ -116,6 +131,7 @@ void BrowserPane::showFailure(juce::String text)
     status.setText(std::move(text), juce::dontSendNotification);
     status.setVisible(true);
     retry.setVisible(!browser.isRunning());
+    resized();
     if (browser.isRunning())
         startTimer(100);
     else

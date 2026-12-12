@@ -153,8 +153,11 @@ void EmbeddedWindow::navigate()
     text = text.substr(start, text.find_last_not_of(L" \t") - start + 1);
     if (text.find(L"://") == std::wstring::npos)
         text = L"https://" + text;
-    browser->GetMainFrame()->LoadURL(text);
-    browser->GetHost()->SetFocus(true);
+    if (auto frame = browser->GetMainFrame())
+    {
+        frame->LoadURL(text);
+        browser->GetHost()->SetFocus(true);
+    }
 }
 
 LRESULT CALLBACK EmbeddedWindow::addressProcedure(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
