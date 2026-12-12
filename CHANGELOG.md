@@ -9,3 +9,4 @@
 - Added generated audio tests and a deterministic browser capture fixture.
 - Added a Windows browser helper with the CEF sandbox bootstrap and an offline navigation test.
 - Added an embedded browser pane for Windows VST3 and standalone builds, including runtime staging and editor-lifecycle tests.
+- Added Windows browser monitoring and recording to a persistent stereo float WAV, with automatic loading into the waveform editor.

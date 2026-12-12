@@ -4,7 +4,7 @@ SampleSurf is a C++20 and JUCE 8 sampling workstation in development for Windows
 
 The current development build opens local mono and stereo audio files, draws a cached waveform, previews selected frames with optional looping, and exports 24-bit PCM WAV. The VST3 remembers the source path, selection and loop setting in the host project. **Prepare drag** renders a persistent file for native dragging. The recording writer is tested against generated PCM and still needs a browser source.
 
-The optional Windows browser build embeds a sandboxed, out-of-process Chromium helper in the editor. See [BUILD.md](BUILD.md#windows-browser-build) for the browser preset. Routing browser audio into SampleSurf is a separate milestone.
+The optional Windows browser build embeds a sandboxed, out-of-process Chromium helper in the editor. See [BUILD.md](BUILD.md#windows-browser-build) for the browser preset. It can monitor browser audio and record a take directly into the waveform editor. See [USER_GUIDE.md](USER_GUIDE.md#record-browser-audio-on-windows) for the recording workflow.
 
 ## Build
 
