@@ -7,6 +7,7 @@
 #if SAMPLESURF_BROWSER_TEST_FIXTURE
 #include "BrowserFixture.h"
 #include "include/base/cef_bind.h"
+#include "include/base/cef_callback.h"
 #include "include/wrapper/cef_closure_task.h"
 #endif
 

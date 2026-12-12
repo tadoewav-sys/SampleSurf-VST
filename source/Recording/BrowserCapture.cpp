@@ -80,7 +80,16 @@ void BrowserCapture::run()
             if (monitoring && !exit)
                 monitor.push(frames);
             if (destination != juce::File{})
-                framesRecorded.fetch_add(take.append(frames), std::memory_order_relaxed);
+            {
+                const auto accepted = take.append(frames);
+                framesRecorded.fetch_add(accepted, std::memory_order_relaxed);
+                if (accepted != count)
+                {
+                    take.cancel();
+                    complete(juce::Result::fail("The recording writer stopped. Check disk space or shorten the take."));
+                    destination = juce::File{};
+                }
+            }
         }
 
         if (destination != juce::File{})

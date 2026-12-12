@@ -1,5 +1,5 @@
 #include "Browser/BrowserProcess.h"
-#include "Editor/SampleEditor.h"
+#include "Export/WaveExport.h"
 #include "Recording/BrowserCapture.h"
 #include <juce_events/juce_events.h>
 #include <array>
@@ -130,6 +130,18 @@ int wmain(int argc, wchar_t* argv[])
         || std::abs(samples.getMagnitude(0, start, measurement) - 0.25f) > 0.04f
         || std::abs(samples.getMagnitude(1, start, measurement) - 0.5f) > 0.06f)
         return fail("Captured channel frequencies or peak levels differ from the stereo fixture.");
+
+    const juce::TemporaryFile exported(".wav");
+    samplesurf::SampleDocument recording;
+    if (samplesurf::inspectSample(output.getFile(), recording).failed()
+        || samplesurf::exportWave(recording, { start, start + 48000 }, exported.getFile(),
+                                  [] { return false; }).failed())
+        return fail("Could not trim and export a section of the browser recording.");
+
+    const auto selected = samplesurf::openAudio(exported.getFile());
+    if (!selected || selected->bitsPerSample != 24 || selected->numChannels != 2
+        || selected->sampleRate != 48000.0 || selected->lengthInSamples != 48000)
+        return fail("The exported browser selection was not a one-second stereo PCM WAV.");
 
     return 0;
 }
