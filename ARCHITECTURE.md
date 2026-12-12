@@ -11,11 +11,11 @@
 
 ## Browser helper
 
-The optional Windows x64 CEF target uses CEF's bundled bootstrap executable to load a client DLL in a separate process with sandbox information. It hosts a Chromium view and navigation toolbar, uses an in-memory browsing profile and allocates a unique temporary CEF root per session. The helper can run by itself for browser and lifecycle testing.
+The optional Windows x64 CEF target uses CEF's bundled bootstrap executable to load a client DLL in a separate process with sandbox information. It hosts Chromium and its native navigation controls, uses an in-memory browsing profile and allocates a unique temporary CEF root per session. It can also open its own window for development.
 
 ## Browser integration design
 
-Run CEF in a separate Windows helper, starting on first browser use. Prefer native child-window embedding for the initial FL Studio compatibility spike. Test ownership, input focus, DPI reparenting and resize in FL Studio before committing to it. Evaluate off-screen rendering if the host tests require it.
+The Windows editor starts the helper on first use of **Browser**. The helper creates a native child window under the editor and keeps its bounds synchronized with the editor. The host inherits exactly two events into that child process for readiness and shutdown. Browser startup never requires loading CEF into the DAW. A helper-side watchdog bounds shutdown after the host closes or exits, without waiting for Chromium from the audio callback. The plugin and standalone each find the helper in their own build artifacts.
 
 Use separate, versioned IPC channels for control and PCM. Validate limits and message order before processing control messages. Limit channel access to the current user and authenticate each helper session. Keep file handles and native privileged operations out of the renderer.
 

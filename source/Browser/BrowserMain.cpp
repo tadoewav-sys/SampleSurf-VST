@@ -263,7 +263,7 @@ private:
     IMPLEMENT_REFCOUNTING(BrowserApp);
 };
 
-UINT_PTR readSwitch(const CefCommandLine& commandLine, const char* name)
+UINT_PTR readSwitch(CefCommandLine& commandLine, const char* name)
 {
     const auto value = commandLine.GetSwitchValue(name).ToString();
     UINT_PTR number = 0;
@@ -271,7 +271,7 @@ UINT_PTR readSwitch(const CefCommandLine& commandLine, const char* name)
     return result.ec == std::errc{} && result.ptr == value.data() + value.size() ? number : 0;
 }
 
-bool readEmbeddedSession(const CefCommandLine& commandLine, samplesurf::EmbeddedSession& session)
+bool readEmbeddedSession(CefCommandLine& commandLine, samplesurf::EmbeddedSession& session)
 {
     if (!commandLine.HasSwitch("samplesurf-parent"))
         return true;
