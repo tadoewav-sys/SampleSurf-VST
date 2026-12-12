@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Plugin/PluginProcessor.h"
+#if SAMPLESURF_EMBEDDED_BROWSER
+#include "UI/BrowserPane.h"
+#endif
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include <functional>
@@ -84,5 +87,9 @@ private:
     FileDragButton drag;
     juce::Label title, details, status;
     bool busy = false;
+#if SAMPLESURF_EMBEDDED_BROWSER
+    BrowserPane browser;
+    juce::TextButton browserTab { "Browser" };
+#endif
 };
 }

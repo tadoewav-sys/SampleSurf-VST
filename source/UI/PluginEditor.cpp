@@ -239,6 +239,18 @@ PluginEditor::PluginEditor(PluginProcessor& owner)
     for (auto* component : controls)
         addAndMakeVisible(component);
 
+#if SAMPLESURF_EMBEDDED_BROWSER
+    addChildComponent(browser);
+    addAndMakeVisible(browserTab);
+    browserTab.onClick = [this]
+    {
+        const bool showBrowser = !browser.isVisible();
+        browser.setVisible(showBrowser);
+        waveform.setVisible(!showBrowser);
+        browserTab.setButtonText(showBrowser ? "Waveform" : "Browser");
+    };
+#endif
+
     open.onClick = [this] { browse(); };
     play.onClick = [this] { previewSelection(); };
     stop.onClick = [this] { processor.audition().stop(); };
@@ -293,6 +305,10 @@ void PluginEditor::resized()
     auto layout = getLocalBounds().reduced(24);
     auto header = layout.removeFromTop(54);
     open.setBounds(header.removeFromRight(112).withSizeKeepingCentre(112, 34));
+#if SAMPLESURF_EMBEDDED_BROWSER
+    header.removeFromRight(8);
+    browserTab.setBounds(header.removeFromRight(100).withSizeKeepingCentre(100, 34));
+#endif
     title.setBounds(header.reduced(15, 0));
     layout.removeFromTop(22);
     details.setBounds(layout.removeFromTop(28));
@@ -317,6 +333,9 @@ void PluginEditor::resized()
     actions.removeFromRight(8);
     save.setBounds(actions.removeFromRight(96).withSizeKeepingCentre(96, 32));
     waveform.setBounds(layout);
+#if SAMPLESURF_EMBEDDED_BROWSER
+    browser.setBounds(layout);
+#endif
 }
 
 void PluginEditor::browse()

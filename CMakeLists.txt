@@ -58,6 +58,7 @@ if(SAMPLESURF_BUILD_PLUGIN)
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_USE_CURL=0
         JUCE_WEB_BROWSER=0
+        SAMPLESURF_EMBEDDED_BROWSER=$<BOOL:${SAMPLESURF_BUILD_BROWSER}>
     )
     target_link_libraries(SampleSurf
         PRIVATE SampleSurfCore Threads::Threads juce::juce_audio_utils
@@ -67,6 +68,37 @@ endif()
 
 if(SAMPLESURF_BUILD_BROWSER)
     add_subdirectory(source/Browser)
+    if(SAMPLESURF_BUILD_PLUGIN)
+        target_sources(SampleSurf PRIVATE source/UI/BrowserPane.cpp)
+        target_link_libraries(SampleSurf PRIVATE SampleSurfBrowserProcess)
+
+        function(samplesurf_stage_browser target resources)
+            add_custom_target(${target}_BrowserRuntime
+                COMMAND "${CMAKE_COMMAND}"
+                    "-DSOURCE=$<TARGET_FILE_DIR:SampleSurfBrowser>"
+                    "-DDESTINATION=${resources}/SampleSurfBrowser"
+                    -P "${PROJECT_SOURCE_DIR}/cmake/StageBrowser.cmake"
+                DEPENDS SampleSurfBrowser
+                VERBATIM)
+            add_dependencies(${target} ${target}_BrowserRuntime)
+        endfunction()
+        samplesurf_stage_browser(SampleSurf_Standalone "$<TARGET_FILE_DIR:SampleSurf_Standalone>")
+        samplesurf_stage_browser(SampleSurf_VST3 "$<TARGET_FILE_DIR:SampleSurf_VST3>/../Resources")
+    endif()
+
+    if(BUILD_TESTING)
+        add_executable(SampleSurfEmbeddedBrowserTests tests/Integration/EmbeddedBrowserTests.cpp)
+        target_link_libraries(SampleSurfEmbeddedBrowserTests PRIVATE SampleSurfBrowserProcess)
+        if(SAMPLESURF_BUILD_PLUGIN)
+            add_dependencies(SampleSurfEmbeddedBrowserTests SampleSurf_VST3 SampleSurf_Standalone)
+            set(embedded_helper "$<TARGET_FILE_DIR:SampleSurf_VST3>/../Resources/SampleSurfBrowser/SampleSurfBrowser.exe")
+        else()
+            add_dependencies(SampleSurfEmbeddedBrowserTests SampleSurfBrowser)
+            set(embedded_helper "$<TARGET_FILE_DIR:SampleSurfBrowser>/SampleSurfBrowser.exe")
+        endif()
+        add_test(NAME SampleSurf.EmbeddedBrowser COMMAND SampleSurfEmbeddedBrowserTests "${embedded_helper}")
+        set_tests_properties(SampleSurf.EmbeddedBrowser PROPERTIES TIMEOUT 80)
+    endif()
 endif()
 
 if(BUILD_TESTING)

@@ -18,8 +18,11 @@ list(PREPEND CMAKE_MODULE_PATH "${CEF_ROOT}/cmake")
 find_package(CEF REQUIRED MODULE)
 add_subdirectory("${CEF_LIBCEF_DLL_WRAPPER_PATH}" libcef_dll_wrapper)
 
+add_library(SampleSurfBrowserProcess STATIC BrowserProcess.cpp)
+target_include_directories(SampleSurfBrowserProcess PUBLIC "${PROJECT_SOURCE_DIR}/source")
+
 ADD_LOGICAL_TARGET(SampleSurfCef "${CEF_LIB_RELEASE}" "${CEF_LIB_RELEASE}")
-add_library(SampleSurfBrowser SHARED BrowserMain.cpp)
+add_library(SampleSurfBrowser SHARED BrowserMain.cpp EmbeddedWindow.cpp)
 SET_LIBRARY_TARGET_PROPERTIES(SampleSurfBrowser)
 target_link_libraries(SampleSurfBrowser PRIVATE SampleSurfCef libcef_dll_wrapper ${CEF_STANDARD_LIBS} ole32.lib)
 set_target_properties(SampleSurfBrowser PROPERTIES

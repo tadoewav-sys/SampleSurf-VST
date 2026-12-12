@@ -9,7 +9,10 @@ on:
       - 'CMakePresets.json'
       - 'cmake/FetchCef.cmake'
       - 'cmake/TestBrowser.cmake'
+      - 'cmake/StageBrowser.cmake'
       - 'source/Browser/**'
+      - 'source/UI/**'
+      - 'tests/Integration/EmbeddedBrowserTests.cpp'
   workflow_dispatch:
 
 permissions:
@@ -29,9 +32,9 @@ jobs:
           if (-not $vs) { throw 'Visual Studio C++ tools are required.' }
           Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-          cmake --preset browser-dev -DSAMPLESURF_BUILD_PLUGIN=OFF
+          cmake --preset browser-dev
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset browser-dev --target SampleSurfBrowser --parallel 2
+          cmake --build --preset browser-dev --parallel 3
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ctest --preset browser-dev -R '^SampleSurf\.Browser$'
+          ctest --preset browser-dev
           exit $LASTEXITCODE
