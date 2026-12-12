@@ -139,8 +139,12 @@ void BrowserPane::timerCallback()
     {
         capture.reset();
         updateCaptureControls();
-        showFailure("The browser stopped (exit code " + juce::String(static_cast<juce::int64>(browser.exitCode()))
-                    + "). You can restart it here.");
+        const auto code = browser.exitCode();
+        if (code == BrowserProcess::autoDeElevatedExitCode)
+            showFailure("Reopen SampleSurf or your DAW without Run as administrator to use the browser.", false);
+        else
+            showFailure("The browser stopped (exit code " + juce::String(static_cast<juce::int64>(code))
+                        + "). You can restart it here.");
         return;
     }
 
@@ -201,12 +205,12 @@ void BrowserPane::updateCaptureControls()
     recordingTime.setText(text, juce::dontSendNotification);
 }
 
-void BrowserPane::showFailure(juce::String text)
+void BrowserPane::showFailure(juce::String text, bool canRestart)
 {
     surface.setVisible(false);
     status.setText(std::move(text), juce::dontSendNotification);
     status.setVisible(true);
-    retry.setVisible(!browser.isRunning());
+    retry.setVisible(canRestart && !browser.isRunning());
     resized();
     if (browser.isRunning())
         startTimer(100);

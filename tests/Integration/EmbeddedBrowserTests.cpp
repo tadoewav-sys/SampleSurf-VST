@@ -62,6 +62,9 @@ int wmain(int argc, wchar_t* argv[])
                "The embedded helpers did not independently render the fixture"))
     {
         std::cerr << "Helper exit codes: " << first.exitCode() << ", " << second.exitCode() << '\n';
+        if (first.exitCode() == samplesurf::BrowserProcess::autoDeElevatedExitCode
+            || second.exitCode() == samplesurf::BrowserProcess::autoDeElevatedExitCode)
+            std::cerr << "Run CTest in a PowerShell window opened without Run as administrator.\n";
         return 1;
     }
 

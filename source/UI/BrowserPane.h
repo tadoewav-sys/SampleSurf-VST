@@ -19,7 +19,7 @@ public:
 private:
     void timerCallback() override;
     void launch();
-    void showFailure(juce::String text);
+    void showFailure(juce::String text, bool canRestart = true);
     void toggleRecording();
     void updateCaptureControls();
 

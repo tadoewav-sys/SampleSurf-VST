@@ -45,3 +45,7 @@ ctest --preset browser-dev
 Choose **Browser** in the editor, then use the address field or the navigation buttons. The development VST3 bundle is under `build/browser-dev/SampleSurf_artefacts/Debug/VST3`. Keep the whole `SampleSurf.vst3` directory together when moving it. Keep the standalone's `SampleSurfBrowser` folder beside the standalone executable.
 
 The separate helper is also available at `build/browser-dev/browser/Debug/SampleSurfBrowser.exe` for debugging. The normal `dev` preset builds the local audio editor without downloading CEF.
+
+### Browser tests fail with exit code 38
+
+Chromium uses exit code 38 when it restarts without administrator privileges. Open PowerShell, SampleSurf and FL Studio normally, without **Run as administrator**. The re-launched helper cannot use the handles passed by the elevated host. Rerun `ctest --preset browser-dev --rerun-failed --output-on-failure` in the normal shell. If Windows requests administrator permission to copy the plugin into Program Files, grant it for that file copy.

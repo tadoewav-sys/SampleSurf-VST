@@ -94,6 +94,8 @@ int wmain(int argc, wchar_t* argv[])
     {
         std::cerr << "Recorded frames: " << capture.recordedFrames() << ", browser exit: " << browser.exitCode()
                   << ", capture state: " << static_cast<int>(browser.audio()->state()) << '\n';
+        if (browser.exitCode() == samplesurf::BrowserProcess::autoDeElevatedExitCode)
+            std::cerr << "Run CTest in a PowerShell window opened without Run as administrator.\n";
         return fail("The fixture did not produce enough audible stereo PCM.");
     }
 

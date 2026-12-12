@@ -17,6 +17,9 @@ enum class BrowserTestMode { none, navigation, audio };
 class BrowserProcess
 {
 public:
+    // CEF_RESULT_CODE_NORMAL_EXIT_AUTO_DE_ELEVATED
+    static constexpr DWORD autoDeElevatedExitCode = 38;
+
     BrowserProcess() = default;
     ~BrowserProcess();
 
