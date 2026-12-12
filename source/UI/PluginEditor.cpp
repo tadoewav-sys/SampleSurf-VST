@@ -242,6 +242,18 @@ PluginEditor::PluginEditor(PluginProcessor& owner)
 #if SAMPLESURF_EMBEDDED_BROWSER
     addChildComponent(browser);
     addAndMakeVisible(browserTab);
+    browser.onRecordingSaved = [this](juce::File file)
+    {
+        if (busy || chooser != nullptr)
+        {
+            status.setText("Saved recording to " + file.getFullPathName(), juce::dontSendNotification);
+            return;
+        }
+        browser.setVisible(false);
+        waveform.setVisible(true);
+        browserTab.setButtonText("Browser");
+        openFile(file, { file, {}, loop.getToggleState() });
+    };
     browserTab.onClick = [this]
     {
         const bool showBrowser = !browser.isVisible();

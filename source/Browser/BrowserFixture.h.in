@@ -1,0 +1,2 @@
+#pragma once
+constexpr auto browserFixtureHtml = R"samplesurf(@SAMPLESURF_AUDIO_FIXTURE@)samplesurf";

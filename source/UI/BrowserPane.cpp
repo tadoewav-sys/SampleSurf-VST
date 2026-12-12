@@ -14,10 +14,24 @@ juce::File browserExecutable()
 }
 }
 
-BrowserPane::BrowserPane()
+BrowserPane::BrowserPane(BrowserMonitor& playback) : monitor(playback)
 {
     status.setJustificationType(juce::Justification::centred);
     retry.onClick = [this] { launch(); };
+    listen.setToggleState(true, juce::dontSendNotification);
+    listen.setTooltip("Hear browser audio through SampleSurf.");
+    listen.onClick = [this]
+    {
+        if (capture)
+            capture->setMonitorEnabled(listen.getToggleState());
+    };
+    record.setTooltip("Record decoded audio from this browser.");
+    record.onClick = [this] { toggleRecording(); };
+    recordingTime.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(record);
+    addAndMakeVisible(listen);
+    addAndMakeVisible(recordingTime);
+    updateCaptureControls();
     addChildComponent(surface);
     addAndMakeVisible(status);
     addChildComponent(retry);
@@ -27,11 +41,16 @@ BrowserPane::~BrowserPane()
 {
     stopTimer();
     browser.requestStop();
+    capture.reset();
 }
 
 void BrowserPane::resized()
 {
     auto area = getLocalBounds();
+    auto controls = area.removeFromTop(38);
+    record.setBounds(controls.removeFromLeft(128).reduced(2, 4));
+    listen.setBounds(controls.removeFromLeft(94).reduced(5, 0));
+    recordingTime.setBounds(controls.reduced(3, 0));
     if (surface.isVisible())
     {
         if (status.isVisible())
@@ -88,6 +107,21 @@ void BrowserPane::launch()
         showFailure("SampleSurf could not start the browser helper.");
         return;
     }
+    recordingMessage.clear();
+    capture = std::make_unique<BrowserCapture>(browser.audio(), monitor,
+        [safe = juce::Component::SafePointer(this)](juce::Result result, juce::File file)
+        {
+            juce::MessageManager::callAsync([safe, result, file]
+            {
+                if (safe == nullptr)
+                    return;
+                safe->recordingMessage = result.wasOk() ? "Recording saved." : result.getErrorMessage();
+                safe->updateCaptureControls();
+                if (result.wasOk() && safe->onRecordingSaved)
+                    safe->onRecordingSaved(file);
+            });
+        });
+    capture->setMonitorEnabled(listen.getToggleState());
     startedAt = juce::Time::getMillisecondCounter();
     startTimer(100);
 }
@@ -103,6 +137,8 @@ void BrowserPane::timerCallback()
 
     if (!browser.isRunning())
     {
+        capture.reset();
+        updateCaptureControls();
         showFailure("The browser stopped (exit code " + juce::String(static_cast<juce::int64>(browser.exitCode()))
                     + "). You can restart it here.");
         return;
@@ -110,6 +146,7 @@ void BrowserPane::timerCallback()
 
     if (browser.isReady())
     {
+        updateCaptureControls();
         if (status.isVisible())
         {
             status.setVisible(false);
@@ -123,6 +160,45 @@ void BrowserPane::timerCallback()
         browser.requestStop();
         showFailure("The browser is taking too long to start.");
     }
+}
+
+void BrowserPane::toggleRecording()
+{
+    if (!capture)
+        return;
+    recordingMessage.clear();
+    if (capture->state() == BrowserCapture::State::recording)
+        capture->finish();
+    else
+    {
+        const auto folder = juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+            .getChildFile("SampleSurf").getChildFile("Recordings");
+        if (!capture->start(folder.getChildFile("Browser-" + juce::Uuid().toString() + ".wav")))
+            recordingMessage = "Could not start browser recording.";
+    }
+    updateCaptureControls();
+}
+
+void BrowserPane::updateCaptureControls()
+{
+    const auto state = capture ? capture->state() : BrowserCapture::State::idle;
+    const auto capturing = state == BrowserCapture::State::recording;
+    const auto available = capture && capture->isAvailable() && !capture->audioFailed();
+    listen.setEnabled(available);
+    record.setEnabled(available && (capturing || state == BrowserCapture::State::idle));
+    record.setButtonText(capturing ? "Stop recording" : "Record browser");
+
+    auto text = recordingMessage;
+    if (capture && !available)
+        text = "Browser audio capture is unavailable.";
+    if (state == BrowserCapture::State::starting)
+        text = "Preparing recording...";
+    else if (capturing)
+        text = "Recording  " + juce::String(static_cast<double>(capture->recordedFrames())
+                      / SharedBrowserAudio::sampleRate, 1) + " s";
+    else if (state == BrowserCapture::State::stopping)
+        text = "Saving recording...";
+    recordingTime.setText(text, juce::dontSendNotification);
 }
 
 void BrowserPane::showFailure(juce::String text)

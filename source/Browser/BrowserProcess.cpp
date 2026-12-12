@@ -11,7 +11,7 @@ BrowserProcess::~BrowserProcess()
     reset();
 }
 
-bool BrowserProcess::start(const std::filesystem::path& executable, HWND parent, bool smokeTest)
+bool BrowserProcess::start(const std::filesystem::path& executable, HWND parent, BrowserTestMode test)
 {
     if (isRunning() || !IsWindow(parent))
         return false;
@@ -20,7 +20,8 @@ bool BrowserProcess::start(const std::filesystem::path& executable, HWND parent,
     SECURITY_ATTRIBUTES inherited { sizeof(inherited), nullptr, TRUE };
     ready = CreateEventW(&inherited, TRUE, FALSE, nullptr);
     stop = CreateEventW(&inherited, TRUE, FALSE, nullptr);
-    if (ready == nullptr || stop == nullptr)
+    audioMapping = SharedBrowserAudio::create();
+    if (ready == nullptr || stop == nullptr || !audioMapping)
     {
         reset();
         return false;
@@ -44,7 +45,7 @@ bool BrowserProcess::start(const std::filesystem::path& executable, HWND parent,
         return false;
     }
 
-    HANDLE handles[] { ready, stop };
+    HANDLE handles[] { ready, stop, audioMapping->handle() };
     const auto attributeSet = UpdateProcThreadAttribute(startup.lpAttributeList, 0,
         PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles, sizeof(handles), nullptr, nullptr);
     PROCESS_INFORMATION launched {};
@@ -55,9 +56,12 @@ bool BrowserProcess::start(const std::filesystem::path& executable, HWND parent,
             + std::to_wstring(reinterpret_cast<UINT_PTR>(parent))
             + L" --samplesurf-owner=" + std::to_wstring(GetCurrentProcessId())
             + L" --samplesurf-ready=" + std::to_wstring(reinterpret_cast<UINT_PTR>(ready))
-            + L" --samplesurf-stop=" + std::to_wstring(reinterpret_cast<UINT_PTR>(stop));
-        if (smokeTest)
+            + L" --samplesurf-stop=" + std::to_wstring(reinterpret_cast<UINT_PTR>(stop))
+            + L" --samplesurf-audio=" + std::to_wstring(reinterpret_cast<UINT_PTR>(audioMapping->handle()));
+        if (test == BrowserTestMode::navigation)
             command += L" --samplesurf-smoke-test";
+        else if (test == BrowserTestMode::audio)
+            command += L" --samplesurf-audio-test";
 
         success = CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, TRUE,
                                  EXTENDED_STARTUPINFO_PRESENT, nullptr, executable.parent_path().c_str(),
@@ -74,6 +78,7 @@ bool BrowserProcess::start(const std::filesystem::path& executable, HWND parent,
     CloseHandle(launched.hThread);
     SetHandleInformation(ready, HANDLE_FLAG_INHERIT, 0);
     SetHandleInformation(stop, HANDLE_FLAG_INHERIT, 0);
+    SetHandleInformation(audioMapping->handle(), HANDLE_FLAG_INHERIT, 0);
     process = launched.hProcess;
     return true;
 }
@@ -109,5 +114,6 @@ void BrowserProcess::reset() noexcept
         if (handle != nullptr)
             CloseHandle(handle);
     process = ready = stop = nullptr;
+    audioMapping.reset();
 }
 }

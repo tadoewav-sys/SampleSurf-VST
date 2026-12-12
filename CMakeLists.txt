@@ -18,6 +18,7 @@ option(SAMPLESURF_BUILD_BROWSER "Build the sandboxed CEF development helper" OFF
 
 add_library(SampleSurfCore STATIC
     source/Audio/PreviewEngine.cpp
+    source/Audio/BrowserMonitor.cpp
 )
 target_include_directories(SampleSurfCore PUBLIC source)
 set_target_properties(SampleSurfCore PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -69,7 +70,9 @@ endif()
 if(SAMPLESURF_BUILD_BROWSER)
     add_subdirectory(source/Browser)
     if(SAMPLESURF_BUILD_PLUGIN)
-        target_sources(SampleSurf PRIVATE source/UI/BrowserPane.cpp)
+        target_sources(SampleSurf PRIVATE
+            source/UI/BrowserPane.cpp
+            source/Recording/BrowserCapture.cpp)
         target_link_libraries(SampleSurf PRIVATE SampleSurfBrowserProcess)
 
         function(samplesurf_stage_browser target resources)
@@ -113,5 +116,15 @@ if(BUILD_TESTING)
         target_compile_definitions(SampleSurfAudioTests PRIVATE $<TARGET_PROPERTY:SampleSurf,COMPILE_DEFINITIONS>)
         target_link_libraries(SampleSurfAudioTests PRIVATE SampleSurf SampleSurfCore)
         add_test(NAME SampleSurf.Audio COMMAND SampleSurfAudioTests)
+
+        if(SAMPLESURF_BUILD_BROWSER)
+            add_executable(SampleSurfBrowserAudioTests tests/Integration/BrowserAudioTests.cpp)
+            target_include_directories(SampleSurfBrowserAudioTests PRIVATE $<TARGET_PROPERTY:SampleSurf,INCLUDE_DIRECTORIES>)
+            target_compile_definitions(SampleSurfBrowserAudioTests PRIVATE $<TARGET_PROPERTY:SampleSurf,COMPILE_DEFINITIONS>)
+            target_link_libraries(SampleSurfBrowserAudioTests PRIVATE SampleSurf SampleSurfCore SampleSurfBrowserProcess)
+            add_dependencies(SampleSurfBrowserAudioTests SampleSurf_VST3)
+            add_test(NAME SampleSurf.BrowserAudio COMMAND SampleSurfBrowserAudioTests "${embedded_helper}")
+            set_tests_properties(SampleSurf.BrowserAudio PROPERTIES TIMEOUT 55)
+        endif()
     endif()
 endif()

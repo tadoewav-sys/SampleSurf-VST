@@ -54,7 +54,7 @@ int wmain(int argc, wchar_t* argv[])
         return 1;
 
     samplesurf::BrowserProcess first, second;
-    if (!check(first.start(argv[1], a, true) && second.start(argv[1], b, true), "Could not launch both helpers"))
+    if (!check(first.start(argv[1], a, samplesurf::BrowserTestMode::navigation) && second.start(argv[1], b, samplesurf::BrowserTestMode::navigation), "Could not launch both helpers"))
         return 1;
     if (!check(waitFor([&] { return (first.isReady() && second.isReady())
                                      || !first.isRunning() || !second.isRunning(); })
@@ -86,7 +86,7 @@ int wmain(int argc, wchar_t* argv[])
     DestroyWindow(a);
 
     const auto reopened = createHost(20);
-    if (!check(reopened && first.start(argv[1], reopened, true)
+    if (!check(reopened && first.start(argv[1], reopened, samplesurf::BrowserTestMode::navigation)
                && waitFor([&] { return first.isReady() || !first.isRunning(); }) && first.isReady(),
                "Reopening a browser must create a new helper"))
         return 1;

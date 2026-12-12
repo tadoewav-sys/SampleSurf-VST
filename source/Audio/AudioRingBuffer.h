@@ -50,6 +50,22 @@ public:
         return count;
     }
 
+    // Consumer-only helpers for playback buffering and discontinuities.
+    std::size_t available() const noexcept
+    {
+        const auto tail = readHead.load(std::memory_order_relaxed);
+        return static_cast<std::size_t>(writeHead.load(std::memory_order_acquire) - tail);
+    }
+
+    void discard() noexcept
+    {
+        const auto tail = readHead.load(std::memory_order_relaxed);
+        const auto head = writeHead.load(std::memory_order_acquire);
+        if (!frames.empty())
+            readIndex = (readIndex + static_cast<std::size_t>(head - tail)) % frames.size();
+        readHead.store(head, std::memory_order_release);
+    }
+
 private:
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
     std::vector<StereoFrame> frames;

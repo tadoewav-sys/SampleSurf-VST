@@ -8,9 +8,12 @@
 #endif
 #include <windows.h>
 #include <filesystem>
+#include "SharedBrowserAudio.h"
 
 namespace samplesurf
 {
+enum class BrowserTestMode { none, navigation, audio };
+
 class BrowserProcess
 {
 public:
@@ -20,15 +23,17 @@ public:
     BrowserProcess(const BrowserProcess&) = delete;
     BrowserProcess& operator=(const BrowserProcess&) = delete;
 
-    bool start(const std::filesystem::path& executable, HWND parent, bool smokeTest = false);
+    bool start(const std::filesystem::path& executable, HWND parent, BrowserTestMode test = BrowserTestMode::none);
     void requestStop() noexcept;
     bool isReady() const noexcept;
     bool isRunning() const noexcept;
     DWORD exitCode() const noexcept;
+    std::shared_ptr<SharedBrowserAudio> audio() const { return audioMapping; }
 
 private:
     void reset() noexcept;
 
+    std::shared_ptr<SharedBrowserAudio> audioMapping;
     HANDLE process = nullptr;
     HANDLE ready = nullptr;
     HANDLE stop = nullptr;

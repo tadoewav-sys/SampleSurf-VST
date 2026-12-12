@@ -1,5 +1,6 @@
 #include "Audio/PreviewEngine.h"
 #include "Audio/AudioRingBuffer.h"
+#include "Audio/BrowserMonitor.h"
 
 #include <array>
 #include <cmath>
@@ -96,8 +97,30 @@ void testRingBuffer()
     }
 }
 
+void testBrowserMonitor()
+{
+    samplesurf::BrowserMonitor monitor;
+    std::array<samplesurf::StereoFrame, 2400> frames;
+    frames.fill({ 0.25f, -0.5f });
+    std::array<float, 512> left {}, right {};
+    monitor.mix(left.data(), right.data(), left.size(), 48000);
+    check(left[0] == 0.0f && right.back() == 0.0f, "Browser monitor is silent without PCM");
+    monitor.push(frames);
+    monitor.mix(left.data(), right.data(), left.size(), 44100);
+    check(left[0] == 0.25f && left.back() == 0.25f && right.back() == -0.5f,
+          "Browser monitor preserves stereo at a different host sample rate");
+    left.fill(0.0f);
+    monitor.mix(left.data(), nullptr, left.size(), 96000);
+    check(left[0] == -0.125f && left.back() == -0.125f, "Browser monitor mixes mono output");
+    monitor.reset();
+    left.fill(0.0f);
+    monitor.mix(left.data(), nullptr, left.size(), 48000);
+    check(left.back() == 0.0f, "Browser monitor discards stale audio after reset");
+}
+
 int main()
 {
     testPreview();
     testRingBuffer();
+    testBrowserMonitor();
 }

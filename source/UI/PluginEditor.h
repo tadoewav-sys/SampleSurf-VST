@@ -88,7 +88,7 @@ private:
     juce::Label title, details, status;
     bool busy = false;
 #if SAMPLESURF_EMBEDDED_BROWSER
-    BrowserPane browser;
+    BrowserPane browser { processor.browserAudio() };
     juce::TextButton browserTab { "Browser" };
 #endif
 };

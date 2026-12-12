@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Audio/PreviewEngine.h"
+#if SAMPLESURF_EMBEDDED_BROWSER
+#include "Audio/BrowserMonitor.h"
+#endif
 #include "Editor/SampleEditor.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -44,11 +47,17 @@ public:
     EditorState getEditorState() const;
     void setEditorState(EditorState);
     PreviewEngine& audition() noexcept { return preview; }
+#if SAMPLESURF_EMBEDDED_BROWSER
+    BrowserMonitor& browserAudio() noexcept { return browserMonitor; }
+#endif
 
 private:
     mutable juce::CriticalSection stateLock;
     EditorState editorState;
     PreviewEngine preview;
+#if SAMPLESURF_EMBEDDED_BROWSER
+    BrowserMonitor browserMonitor;
+#endif
     double renderRate = 0.0;
 };
 }

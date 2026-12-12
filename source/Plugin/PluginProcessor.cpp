@@ -30,6 +30,10 @@ void PluginProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
 
     preview.render(audio.getWritePointer(0), audio.getNumChannels() > 1 ? audio.getWritePointer(1) : nullptr,
                    static_cast<std::size_t>(audio.getNumSamples()), renderRate);
+#if SAMPLESURF_EMBEDDED_BROWSER
+    browserMonitor.mix(audio.getWritePointer(0), audio.getNumChannels() > 1 ? audio.getWritePointer(1) : nullptr,
+                       static_cast<std::size_t>(audio.getNumSamples()), renderRate);
+#endif
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor()

@@ -11,6 +11,11 @@ on:
       - 'cmake/TestBrowser.cmake'
       - 'cmake/StageBrowser.cmake'
       - 'source/Browser/**'
+      - 'source/Audio/**'
+      - 'source/Recording/**'
+      - 'source/Plugin/**'
+      - 'tests/Fixtures/stereo-source.html'
+      - 'tests/Integration/BrowserAudioTests.cpp'
       - 'source/UI/**'
       - 'tests/Integration/EmbeddedBrowserTests.cpp'
   workflow_dispatch:

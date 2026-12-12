@@ -3,6 +3,12 @@
 
 #include "EmbeddedWindow.h"
 #include "ShutdownWatchdog.h"
+#include "SharedBrowserAudio.h"
+#if SAMPLESURF_BROWSER_TEST_FIXTURE
+#include "BrowserFixture.h"
+#include "include/base/cef_bind.h"
+#include "include/wrapper/cef_closure_task.h"
+#endif
 
 #include "include/cef_app.h"
 #include "include/cef_client.h"
@@ -13,7 +19,9 @@
 #include "include/views/cef_browser_view.h"
 #include "include/views/cef_window.h"
 
+#include <atomic>
 #include <charconv>
+#include <string_view>
 #include <filesystem>
 #include <iterator>
 #include <limits>
@@ -27,6 +35,20 @@ constexpr auto secondPage = "data:text/plain,SampleSurf-second";
 constexpr auto navigationFailed = 4;
 constexpr auto rendererExited = 5;
 constexpr auto smokeIncomplete = 6;
+
+std::string audioFixtureUrl(bool test)
+{
+#if SAMPLESURF_BROWSER_TEST_FIXTURE
+    if (test)
+    {
+        const std::string_view html(browserFixtureHtml);
+        return "data:text/html;base64," + CefBase64Encode(html.data(), html.size()).ToString();
+    }
+#else
+    (void) test;
+#endif
+    return {};
+}
 
 class SmokePageVisitor final : public CefStringVisitor
 {
@@ -53,18 +75,61 @@ private:
 class BrowserClient final : public CefClient,
                             public CefLifeSpanHandler,
                             public CefDisplayHandler,
+                            public CefAudioHandler,
                             public CefLoadHandler,
                             public CefRequestHandler,
                             public CefPermissionHandler,
                             public CefDownloadHandler
 {
 public:
-    BrowserClient(bool smokeTest, int& result, samplesurf::EmbeddedWindow* embeddedWindow, HANDLE readyEvent)
-        : smoke(smokeTest), exitCode(result), embedded(embeddedWindow), ready(readyEvent) {}
+    BrowserClient(bool smokeTest, int& result, samplesurf::EmbeddedWindow* embeddedWindow, HANDLE readyEvent,
+                  std::shared_ptr<samplesurf::SharedBrowserAudio> mapping = {}, std::string fixtureUrl = {})
+        : smoke(smokeTest), exitCode(result), embedded(embeddedWindow), ready(readyEvent),
+          audio(std::move(mapping)), fixture(std::move(fixtureUrl)) {}
 
     CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
     CefRefPtr<CefLoadHandler> GetLoadHandler() override { return this; }
     CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
+    CefRefPtr<CefAudioHandler> GetAudioHandler() override
+    {
+        return audio ? CefRefPtr<CefAudioHandler>(this) : nullptr;
+    }
+
+    bool GetAudioParameters(CefRefPtr<CefBrowser>, CefAudioParameters& parameters) override
+    {
+        parameters.channel_layout = CEF_CHANNEL_LAYOUT_STEREO;
+        parameters.sample_rate = samplesurf::SharedBrowserAudio::sampleRate;
+        parameters.frames_per_buffer = 480;
+        return true;
+    }
+
+    void OnAudioStreamStarted(CefRefPtr<CefBrowser>, const CefAudioParameters& parameters, int count) override
+    {
+        const bool supported = parameters.sample_rate == static_cast<int>(samplesurf::SharedBrowserAudio::sampleRate)
+                            && (count == 1 || count == 2);
+        channels.store(supported ? count : 0, std::memory_order_relaxed);
+        audio->setState(supported ? samplesurf::BrowserAudioState::streaming : samplesurf::BrowserAudioState::failed);
+    }
+
+    void OnAudioStreamPacket(CefRefPtr<CefBrowser>, const float** data, int frames, int64_t) override
+    {
+        const auto count = channels.load(std::memory_order_relaxed);
+        if (count && data && data[0] && (count == 1 || data[1]) && frames > 0)
+            audio->write(data[0], data[count - 1], static_cast<std::size_t>(frames));
+    }
+
+    void OnAudioStreamStopped(CefRefPtr<CefBrowser>) override
+    {
+        channels.store(0, std::memory_order_relaxed);
+        if (audio->state() != samplesurf::BrowserAudioState::failed)
+            audio->setState(samplesurf::BrowserAudioState::idle);
+    }
+
+    void OnAudioStreamError(CefRefPtr<CefBrowser>, const CefString&) override
+    {
+        channels.store(0, std::memory_order_relaxed);
+        audio->setState(samplesurf::BrowserAudioState::failed);
+    }
 
     void OnAddressChange(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame, const CefString& url) override
     {
@@ -79,7 +144,8 @@ public:
                         bool, bool) override
     {
         auto url = request->GetURL();
-        if (url == "about:blank" || (smoke && (url == firstPage || url == secondPage)))
+        if (url == "about:blank" || (smoke && (url == firstPage || url == secondPage))
+            || (!fixture.empty() && url == fixture))
             return false;
 
         CefURLParts parts;
@@ -125,10 +191,28 @@ public:
 
     void OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int status) override
     {
-        if (!smoke || !frame->IsMain() || status >= 400)
+        if (!frame->IsMain() || status >= 400)
             return;
 
         const auto url = frame->GetURL();
+#if SAMPLESURF_BROWSER_TEST_FIXTURE
+        if (!fixture.empty() && url == fixture && !fixtureStarted)
+        {
+            fixtureStarted = true;
+            CefPostDelayedTask(TID_UI, base::BindOnce([](CefRefPtr<CefBrowser> source)
+            {
+                auto host = source->GetHost();
+                host->SetFocus(true);
+                CefMouseEvent click;
+                click.x = 32;
+                click.y = 20;
+                host->SendMouseClickEvent(click, MBT_LEFT, false, 1);
+                host->SendMouseClickEvent(click, MBT_LEFT, true, 1);
+            }, browser), 500);
+        }
+#endif
+        if (!smoke)
+            return;
         if (!visitedFirst && url == firstPage)
         {
             visitedFirst = true;
@@ -143,7 +227,7 @@ public:
     void OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, ErrorCode error,
                      const CefString&, const CefString&) override
     {
-        if (smoke && frame->IsMain() && error != ERR_ABORTED)
+        if ((smoke || !fixture.empty()) && frame->IsMain() && error != ERR_ABORTED)
         {
             exitCode = navigationFailed;
             browser->GetHost()->CloseBrowser(true);
@@ -169,6 +253,12 @@ private:
     int& exitCode;
     samplesurf::EmbeddedWindow* embedded;
     HANDLE ready;
+    std::shared_ptr<samplesurf::SharedBrowserAudio> audio;
+    const std::string fixture;
+    std::atomic<int> channels { 0 };
+#if SAMPLESURF_BROWSER_TEST_FIXTURE
+    bool fixtureStarted = false;
+#endif
     bool visitedFirst = false;
     IMPLEMENT_REFCOUNTING(BrowserClient);
 };
@@ -218,8 +308,9 @@ private:
 class BrowserApp final : public CefApp, public CefBrowserProcessHandler
 {
 public:
-    BrowserApp(bool smokeTest, int& result, samplesurf::EmbeddedSession session)
-        : smoke(smokeTest), exitCode(result), embedding(session) {}
+    BrowserApp(bool smokeTest, bool testAudio, int& result, samplesurf::EmbeddedSession session,
+               std::shared_ptr<samplesurf::SharedBrowserAudio> mapping)
+        : smoke(smokeTest), audioTest(testAudio), exitCode(result), embedding(session), audio(std::move(mapping)) {}
 
     void disposeWindow() { embedded.reset(); }
 
@@ -228,11 +319,12 @@ public:
 private:
     void OnContextInitialized() override
     {
-        const CefString url(smoke ? firstPage : "about:blank");
+        const auto fixture = audioFixtureUrl(audioTest);
+        const CefString url(fixture.empty() ? (smoke ? firstPage : "about:blank") : fixture);
         if (embedding.parent != nullptr)
         {
             embedded = std::make_unique<samplesurf::EmbeddedWindow>(embedding);
-            CefRefPtr<BrowserClient> client(new BrowserClient(smoke, exitCode, embedded.get(), embedding.ready));
+            CefRefPtr<BrowserClient> client(new BrowserClient(smoke, exitCode, embedded.get(), embedding.ready, audio, fixture));
             if (!embedded->open(client, url))
             {
                 exitCode = navigationFailed;
@@ -256,9 +348,10 @@ private:
         }
     }
 
-    const bool smoke;
+    const bool smoke, audioTest;
     int& exitCode;
     samplesurf::EmbeddedSession embedding;
+    std::shared_ptr<samplesurf::SharedBrowserAudio> audio;
     std::unique_ptr<samplesurf::EmbeddedWindow> embedded;
     IMPLEMENT_REFCOUNTING(BrowserApp);
 };
@@ -325,9 +418,22 @@ int RunWinMain(HINSTANCE instance, LPWSTR, int, void* sandbox, cef_version_info_
     auto commandLine = CefCommandLine::CreateCommandLine();
     commandLine->InitFromString(::GetCommandLineW());
     const bool smoke = commandLine->HasSwitch("samplesurf-smoke-test");
+    const bool audioTest = commandLine->HasSwitch("samplesurf-audio-test");
     samplesurf::EmbeddedSession embedding;
     if (!readEmbeddedSession(*commandLine, embedding))
         return 7;
+    std::shared_ptr<samplesurf::SharedBrowserAudio> audio;
+    if (embedding.parent != nullptr)
+    {
+        audio = samplesurf::SharedBrowserAudio::attach(
+            reinterpret_cast<HANDLE>(readSwitch(*commandLine, "samplesurf-audio")));
+        if (!audio)
+            return 7;
+    }
+#if !SAMPLESURF_BROWSER_TEST_FIXTURE
+    if (audioTest)
+        return 7;
+#endif
     commandLine = nullptr;
     samplesurf::ShutdownWatchdog watchdog;
     if (embedding.parent != nullptr && !watchdog.start(embedding.owner, embedding.stop))
@@ -342,7 +448,7 @@ int RunWinMain(HINSTANCE instance, LPWSTR, int, void* sandbox, cef_version_info_
     CefString(&settings.root_cache_path) = session.wstring();
     CefString(&settings.log_file) = (session / L"cef.log").wstring();
     int result = smoke ? smokeIncomplete : 0;
-    CefRefPtr<BrowserApp> app(new BrowserApp(smoke, result, embedding));
+    CefRefPtr<BrowserApp> app(new BrowserApp(smoke, audioTest, result, embedding, std::move(audio)));
     if (CefInitialize(args, settings, app, sandbox))
     {
         CefRunMessageLoop();
