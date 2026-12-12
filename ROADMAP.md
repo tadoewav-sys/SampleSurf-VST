@@ -3,7 +3,7 @@
 | Milestone | Status and acceptance |
 | --- | --- |
 | 1 · Foundation | CMake, pinned JUCE, VST3, standalone and automated tests implemented. Linux and Windows x64 build checks passed. [TESTING.md](TESTING.md) records Linux pluginval results and the remaining Windows DAW load and unload checks. |
-| 2 · Browser | The pinned CEF helper starts in its own window and passes sandboxed navigation tests on Windows. Next embed it in the plugin and verify focus, resize, editor reopen and independent instances in FL Studio. |
+| 2 · Browser | The Windows browser build embeds the sandboxed CEF helper in a native editor pane. The automated native-host test exercises multiple instances, resize and reopening. Confirm keyboard focus, DPI and lifecycle in FL Studio. |
 | 3 · Browser audio | Verify `CefAudioHandler` on the local stereo fixture, validate bounded authenticated IPC, handle clock drift and sample-rate changes, and confirm isolation from unrelated applications. |
 | 4 · Sampling MVP | Connect browser PCM to the disk recorder and live waveform. The local-file workflow implements waveform range selection, preview and WAV export. Verify recording with transport stopped and native drop into FL Studio Playlist, Channel Rack and Sampler. |
 | 5 · Professional editing | Extend the sample document with undo, zoom, editing, slicing and retrospective capture. Verify edits preserve source recordings. |

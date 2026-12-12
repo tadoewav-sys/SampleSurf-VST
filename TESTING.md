@@ -25,9 +25,12 @@ The portable audio suite also passed ten consecutive runs with AddressSanitizer 
 
 The Windows x64 browser test launches the CEF sandbox bootstrap, loads two offline pages, reads back the rendered text and shuts down cleanly. Run it with `ctest --preset browser-dev -R SampleSurf.Browser` after building the helper. [First passing Windows run](https://github.com/tadoewav-sys/SampleSurf-VST/actions/runs/48887794744)
 
+The Windows browser build also runs `SampleSurf.EmbeddedBrowser` against the helper staged inside the VST3 bundle. Its native Windows test host launches two independent browser panes, checks fixture rendering and resize, then closes and reopens a pane and verifies shutdown. Run both browser tests with `ctest --preset browser-dev -R Browser`. Both Windows formats built and all four suites passed. [Windows embedded-browser verification](https://github.com/tadoewav-sys/SampleSurf-VST/actions/runs/48933519595)
+
 ## Manual checks pending
 
-- Repeat plugin scan, instantiate, close, reopen and unload on Windows x64 in FL Studio. Test playback on a real output device.
+- Scan and open the browser-enabled bundle in FL Studio on Windows 10 and 11. Open **Browser**, navigate from the address field, test keyboard focus, resize the editor, switch back to **Waveform**, then close and reopen the editor.
+- Open two SampleSurf instances in the same FL Studio project. Verify independent browsing, then close one instance while the other is open. Repeat the host tests at 100% and 150% display scaling.
 - Try a prepared WAV in FL Studio Playlist, Channel Rack and Sampler. Reopen the DAW project and verify the imported file still resolves. Repeat with Windows display scaling at 100% and 150%.
 - Once browser audio capture is wired, serve `tests/Fixtures/stereo-source.html` from loopback. Capture its distinct left and right signals, compare recorded duration and levels, and test helper termination and multiple instances.
 - Run a supported VST3 SDK validator, long-recording stress checks, disk-full tests, host clock drift tests, and a Windows installer upgrade on a clean machine before release.
